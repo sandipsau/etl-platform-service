@@ -1,0 +1,83 @@
+{
+  "type": "record",
+  "name": "CheckoutEvent",
+  "namespace": "com.company.checkout.events",
+  "doc": "Envelope for multi-producer checkout.events topic",
+
+  "fields": [
+    { "name": "eventId", "type": "string", "doc": "UUID" },
+
+    { "name": "orderId", "type": "string", "doc": "Partition key recommended" },
+
+    {
+      "name": "eventTimestamp",
+      "type": { "type": "long", "logicalType": "timestamp-millis" },
+      "doc": "Event time"
+    },
+
+    {
+      "name": "producer",
+      "type": "string",
+      "doc": "checkout-service | payment-service | fulfillment-service"
+    },
+
+    { "name": "traceId", "type": ["null", "string"], "default": null },
+    { "name": "correlationId", "type": ["null", "string"], "default": null },
+
+    {
+      "name": "payload",
+      "doc": "Exactly one payload type is present",
+      "type": [
+        {
+          "type": "record",
+          "name": "OrderCreated",
+          "fields": [
+            { "name": "customerId", "type": "string" },
+            { "name": "orderTotal", "type": "double" },
+            { "name": "currency", "type": "string" },
+            {
+              "name": "items",
+              "type": {
+                "type": "array",
+                "items": {
+                  "type": "record",
+                  "name": "OrderItem",
+                  "fields": [
+                    { "name": "sku", "type": "string" },
+                    { "name": "quantity", "type": "int" },
+                    { "name": "unitPrice", "type": "double" }
+                  ]
+                }
+              },
+              "default": []
+            }
+          ]
+        },
+        {
+          "type": "record",
+          "name": "PaymentAuthorized",
+          "fields": [
+            { "name": "paymentId", "type": "string" },
+            { "name": "authorizedAmount", "type": "double" },
+            { "name": "currency", "type": "string" },
+            { "name": "paymentMethod", "type": "string" },
+            { "name": "partiallyAuthorized", "type": "boolean", "default": false }
+          ]
+        },
+        {
+          "type": "record",
+          "name": "OrderShipped",
+          "fields": [
+            { "name": "shipmentId", "type": "string" },
+            { "name": "carrier", "type": "string" },
+            { "name": "trackingNumber", "type": "string" },
+            {
+              "name": "shippedAt",
+              "type": { "type": "long", "logicalType": "timestamp-millis" }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

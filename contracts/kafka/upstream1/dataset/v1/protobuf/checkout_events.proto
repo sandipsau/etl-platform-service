@@ -1,0 +1,66 @@
+syntax = "proto3";
+
+package checkout.events;
+
+option java_multiple_files = true;
+option java_package = "com.company.checkout.events";
+option java_outer_classname = "CheckoutEventsProto";
+
+/**
+ * Envelope for all events in the checkout.events topic.
+ * Producers: checkout-service, payment-service, fulfillment-service
+ */
+message CheckoutEvent {
+  // Stable identifiers (good for idempotency & tracing)
+  string event_id = 1;             // UUID
+  string order_id = 2;             // partition key recommended
+  int64 event_timestamp = 3;       // epoch millis (event time)
+
+  // Who produced this event
+  string producer = 4;             // "checkout-service" | "payment-service" | "fulfillment-service"
+
+  // Optional correlation fields (can be headers too; keeping here makes it portable)
+  string trace_id = 5;
+  string correlation_id = 6;
+
+  // Payload: only one is set
+  oneof payload {
+    OrderCreated order_created = 10;
+    PaymentAuthorized payment_authorized = 11;
+    OrderShipped order_shipped = 12;
+  }
+}
+
+message OrderCreated {
+  string customer_id = 1;
+  double order_total = 2;
+  string currency = 3;             // e.g. "USD"
+
+  // keep it simple—line items can be added later safely
+  repeated OrderItem items = 4;
+}
+
+message OrderItem {
+  string sku = 1;
+  int32 quantity = 2;
+  double unit_price = 3;
+}
+
+message PaymentAuthorized {
+  string payment_id = 1;
+  double authorized_amount = 2;
+  string currency = 3;
+
+  // e.g. "VISA", "AMEX", "PAYPAL"
+  string payment_method = 4;
+
+  // useful for downstream logic
+  bool partially_authorized = 5;
+}
+
+message OrderShipped {
+  string shipment_id = 1;
+  string carrier = 2;              // e.g. "UPS"
+  string tracking_number = 3;
+  int64 shipped_at = 4;            // epoch millis
+}
